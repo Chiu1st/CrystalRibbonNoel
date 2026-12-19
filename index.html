@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CrystalRibbonNoel · 鎏金丝带水晶圣诞树</title>
+<style>
+  @font-face {
+    font-family: "EditorialSerif";
+    src: local("Adobe Song Std L"), local("STSong"), local("Songti SC"), local("SimSun");
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #060914; user-select: none;
+    font-family: "EditorialSerif", "STSong", serif;
+  }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #gl:active { cursor: grabbing; }
+
+  #title-card {
+    position: fixed; right: 5.8%; top: 44%; transform: translateY(-50%);
+    text-align: right; z-index: 12; pointer-events: none; opacity: 0;
+  }
+  .tc-kicker {
+    font-family: Georgia, serif; font-size: clamp(11px, 0.78vw, 15px);
+    letter-spacing: 0.38em; color: rgba(246, 214, 148, 0.90);
+    text-transform: uppercase; margin-bottom: 16px;
+  }
+  .tc-main {
+    font-size: clamp(54px, 5.1vw, 102px); font-weight: 400; line-height: 1.18; letter-spacing: 0.14em;
+    background: linear-gradient(180deg, #fffdf4 0%, #f6d78e 50%, #c6913b 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 24px rgba(246, 215, 142, 0.30)) drop-shadow(0 6px 20px rgba(0, 0, 0, 0.85));
+  }
+  .tc-line {
+    width: 128px; height: 1px; margin: 26px 0 20px auto;
+    background: linear-gradient(270deg, rgba(246, 215, 142, 0.92), rgba(246, 215, 142, 0.06));
+  }
+  .tc-sub {
+    font-family: Georgia, serif; font-size: clamp(12.5px, 0.9vw, 17px);
+    letter-spacing: 0.38em; color: rgba(214, 228, 250, 0.80);
+    text-transform: uppercase;
+  }
+  #foot-mark {
+    position: fixed; right: 5.8%; bottom: 4.2%; z-index: 12; pointer-events: none;
+    font-family: Georgia, serif; font-size: 11px; letter-spacing: 0.34em;
+    color: rgba(246, 214, 148, 0.45); opacity: 0;
+  }
+
+  #dock {
+    position: fixed; left: 26px; bottom: 26px; z-index: 20;
+    display: flex; gap: 10px; opacity: 0.42; transition: opacity 0.25s;
+  }
+  #dock:hover { opacity: 1; }
+  .btn {
+    padding: 8px 15px; border-radius: 999px; cursor: pointer;
+    background: rgba(11, 17, 34, 0.78); backdrop-filter: blur(12px);
+    border: 1px solid rgba(246, 215, 142, 0.42); color: #fbf0d8;
+    font-size: 13px; font-family: "Microsoft YaHei", sans-serif; transition: all 0.2s;
+  }
+  .btn:hover, .btn.active {
+    background: rgba(246, 215, 142, 0.22); border-color: rgba(255, 232, 170, 0.9);
+  }
+  #modal {
+    position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center;
+    background: rgba(5, 8, 18, 0.72); backdrop-filter: blur(8px);
+  }
+  #modal.open { display: flex; }
+  .card {
+    width: 380px; padding: 24px; border-radius: 18px;
+    background: rgba(12, 19, 38, 0.96); border: 1px solid rgba(246, 215, 142, 0.4);
+    color: #f8ecd2; font-family: "Microsoft YaHei", sans-serif;
+  }
+  .card h3 { font-size: 16px; color: #f6d78e; margin-bottom: 14px; }
+  .fld { margin-bottom: 12px; }
+  .fld label { display: block; font-size: 12px; color: #aebcd6; margin-bottom: 4px; }
+  .fld input {
+    width: 100%; padding: 9px 11px; border-radius: 9px; outline: none;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); color: #fff;
+  }
+  .acts { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="title-card">
+  <div class="tc-kicker" id="txt-kicker">WINTER COUTURE · 2026</div>
+  <div class="tc-main">
+    <div id="txt-l1">鎏金初雪</div>
+    <div id="txt-l2">岁岁欢愉</div>
+  </div>
+  <div class="tc-line"></div>
+  <div class="tc-sub" id="txt-sub">CRYSTAL RIBBON NOEL</div>
+</div>
+<div id="foot-mark">3D SCULPTURAL GLASS &amp; RIBBON EDITION</div>
+
+<div id="dock">
+  <button class="btn active" id="btn-light">✧ 冰晶香槟</button>
+  <button class="btn" id="btn-wave">✦ 流光脉冲</button>
+  <button class="btn" id="btn-edit">✎ 改祝福语</button>
+  <button class="btn" id="btn-bgm">♫ 导入BGM</button>
+  <button class="btn" id="btn-replay">↻ 重播开场</button>
+</div>
+<input type="file" id="bgm-in" accept="audio/*" style="display:none" />
+<audio id="bgm-au" loop></audio>
+
+<div id="modal">
+  <div class="card">
+    <h3>定制水晶圣诞树祝福</h3>
+    <div class="fld"><label>第一行祝福</label><input id="in-l1" value="鎏金初雪" maxlength="10" /></div>
+    <div class="fld"><label>第二行祝福</label><input id="in-l2" value="岁岁欢愉" maxlength="10" /></div>
+    <div class="fld"><label>英文副标</label><input id="in-sub" value="CRYSTAL RIBBON NOEL" maxlength="28" /></div>
+    <div class="acts">
+      <button class="btn" id="btn-cancel">取消</button>
+      <button class="btn active" id="btn-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script>
+(() => {
+  const params = new URLSearchParams(window.location.search);
+  const VIDEO_MODE = params.get('video') === '1';
+  if (VIDEO_MODE) document.getElementById('dock').style.display = 'none';
+  if (params.get('l1')) document.getElementById('txt-l1').textContent = params.get('l1');
+  if (params.get('l2')) document.getElementById('txt-l2').textContent = params.get('l2');
+  if (params.get('sub')) document.getElementById('txt-sub').textContent = params.get('sub');
+
+  let seed = 20261219;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const easeOutBack = (x) => { const t = clamp(x, 0, 1), c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+  const easeOutCubic = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+
+  const canvas = document.getElementById('gl');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: VIDEO_MODE });
+  let W0 = window.innerWidth, H0 = window.innerHeight;
+  renderer.setPixelRatio(VIDEO_MODE ? 1 : Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(W0, H0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.18;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x070c1b, 0.017);
+  const camera = new THREE.PerspectiveCamera(42, W0 / H0, 0.1, 180);
+
+  // ==================== PROCEDURAL LUXURY STUDIO HDR ENV MAP ====================
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x091026);
+  const makePanel = (w, h, col, x, y, z, rx, ry) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.rotation.set(rx, ry, 0); envScene.add(m);
+  };
+  makePanel(26, 8, 0xfff3d4, 0, 16, -12, 0.4, 0);
+  makePanel(18, 22, 0x7dd3fc, -18, 8, 6, 0, Math.PI / 2.2);
+  makePanel(18, 22, 0xffd27d, 18, 10, 8, 0, -Math.PI / 2.2);
+  makePanel(30, 10, 0xe0f2fe, 0, 22, 4, Math.PI / 2, 0);
+  makePanel(24, 6, 0xfde68a, 0, -8, 14, -0.5, 0);
+  scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+  pmrem.dispose();
+
+  // ==================== STUDIO LIGHTS ====================
+  const ambLight = new THREE.AmbientLight(0x94b4e8, 0.55);
+  scene.add(ambLight);
+  const keyLight = new THREE.DirectionalLight(0xfff1d0, 2.2);
+  keyLight.position.set(11, 18, 14);
+  scene.add(keyLight);
+  const rimLight = new THREE.DirectionalLight(0x67d8ff, 1.85);
+  rimLight.position.set(-14, 12, -10);
+  scene.add(rimLight);
+  const coreLight = new THREE.PointLight(0xffd27a, 3.2, 24, 1.6);
+  coreLight.position.set(0, 6.2, 0);
+  scene.add(coreLight);
+  const crownLight = new THREE.PointLight(0xfff4cf, 0.0, 22, 1.5);
+  crownLight.position.set(0, 12.6, 0);
+  scene.add(crownLight);
+
+  // ==================== VELVET SAPPHIRE STUDIO BACKDROP DOME ====================
+  const bgGeo = new THREE.SphereGeometry(85, 32, 24);
+  const bgMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    uniforms: { uTime: { value: 0 }, uWarm: { value: 0 } },
+    vertexShader: `varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      varying vec3 vPos; uniform float uTime, uWarm;
+      void main() {
+        vec3 d = normalize(vPos);
+        float y = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
+        vec3 topC = mix(vec3(0.025, 0.045, 0.115), vec3(0.065, 0.042, 0.085), uWarm);
+        vec3 midC = mix(vec3(0.048, 0.082, 0.185), vec3(0.115, 0.072, 0.055), uWarm);
+        vec3 botC = vec3(0.015, 0.022, 0.052);
+        vec3 col = y > 0.45 ? mix(midC, topC, (y - 0.45) / 0.55) : mix(botC, midC, y / 0.45);
+        float halo = exp(-pow(d.y - 0.18, 2.0) * 8.0) * (0.20 + 0.06 * sin(d.x * 4.0 + uTime * 0.3));
+        col += mix(vec3(0.28, 0.52, 0.92), vec3(0.92, 0.65, 0.28), uWarm) * halo * 0.45;
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+  scene.add(new THREE.Mesh(bgGeo, bgMat));
+
+  // ==================== LUXURY MUSIC-BOX PEDESTAL & SNOWY STAGE ====================
+  const treeRoot = new THREE.Group();
+  scene.add(treeRoot);
+
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xf4cf7b, metalness: 0.92, roughness: 0.18, emissive: 0x3b2606, emissiveIntensity: 0.35 });
+  const navyMetalMat = new THREE.MeshStandardMaterial({ color: 0x101c3a, metalness: 0.65, roughness: 0.28 });
+  const snowFloorMat = new THREE.MeshStandardMaterial({ color: 0xdceeff, metalness: 0.18, roughness: 0.32, emissive: 0x162b4d, emissiveIntensity: 0.25 });
+
+  const pedGroup = new THREE.Group();
+  treeRoot.add(pedGroup);
+
+  const pedBase = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.35, 0.68, 72), navyMetalMat);
+  pedBase.position.y = -0.34; pedGroup.add(pedBase);
+  const pedSnow = new THREE.Mesh(new THREE.CylinderGeometry(6.48, 6.62, 0.16, 72), snowFloorMat);
+  pedSnow.position.y = 0.05; pedGroup.add(pedSnow);
+
+  const rimTop = new THREE.Mesh(new THREE.TorusGeometry(6.62, 0.11, 18, 96), goldMat);
+  rimTop.rotation.x = Math.PI / 2; rimTop.position.y = 0.06; pedGroup.add(rimTop);
+  const rimMid = new THREE.Mesh(new THREE.TorusGeometry(7.05, 0.07, 16, 96), goldMat);
+  rimMid.rotation.x = Math.PI / 2; rimMid.position.y = -0.34; pedGroup.add(rimMid);
+  const rimInner = new THREE.Mesh(new THREE.TorusGeometry(4.45, 0.045, 14, 80), goldMat);
+  rimInner.rotation.x = Math.PI / 2; rimInner.position.y = 0.14; pedGroup.add(rimInner);
+
+  // Subtle mirror floor plane extending outward
+  const floorRing = new THREE.Mesh(
+    new THREE.RingGeometry(7.35, 26, 72),
+    new THREE.MeshStandardMaterial({ color: 0x070d1f, metalness: 0.85, roughness: 0.24, side: THREE.DoubleSide })
+  );
+  floorRing.rotation.x = -Math.PI / 2; floorRing.position.y = -0.68;
+  scene.add(floorRing);
+
+  // ==================== 16 WRAPPED 3D LUXURY GIFT BOXES AROUND BASE ====================
+  const giftColors = [0x1c3d7a, 0xd8a84a, 0xeef5ff, 0x8c1d40, 0x255b8a, 0xf2d18c];
+  const gifts = [];
+  for (let i = 0; i < 16; i++) {
+    const g = new THREE.Group();
+    const w = 0.52 + rand() * 0.56, h = 0.42 + rand() * 0.54, d = 0.52 + rand() * 0.52;
+    const col = giftColors[i % giftColors.length];
+    const boxMat = new THREE.MeshStandardMaterial({ color: col, metalness: 0.35, roughness: 0.28, emissive: col, emissiveIntensity: 0.12 });
+    const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), boxMat);
+    box.position.y = h / 2; g.add(box);
+    const ribMat = new THREE.MeshStandardMaterial({ color: col === 0xd8a84a ? 0xfff5dc : 0xf7d682, metalness: 0.88, roughness: 0.2 });
+    const r1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.03, h + 0.025, 0.09), ribMat);
+    r1.position.y = h / 2; g.add(r1);
+    const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.09, h + 0.025, d + 0.03), ribMat);
+    r2.position.y = h / 2; g.add(r2);
+    const bow1 = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.032, 10, 20), ribMat);
+    bow1.position.set(-0.07, h + 0.07, 0); bow1.rotation.y = 0.5; g.add(bow1);
+    const bow2 = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.032, 10, 20), ribMat);
+    bow2.position.set(0.07, h + 0.07, 0); bow2.rotation.y = -0.5; g.add(bow2);
+
+    const ang = (i / 16) * Math.PI * 2 + (rand() - 0.5) * 0.22;
+    const rad = 2.45 + (i % 3) * 1.15 + rand() * 0.55;
+    g.position.set(Math.cos(ang) * rad, 0.12, Math.sin(ang) * rad);
+    g.rotation.y = rand() * Math.PI * 2;
+    g.scale.setScalar(0.001);
+    treeRoot.add(g);
+    gifts.push({ mesh: g, delay: 1.35 + i * 0.075 });
+  }
+
+  // ==================== 3 SWEEPING 3D SCULPTURAL METALLIC & CRYSTAL RIBBONS ====================
+  const TREE_Y0 = 0.65;
+  const TREE_H = 11.4;
+  function treeRadius(u) {
+    return 4.75 * Math.pow(clamp(1.0 - u * 0.96, 0.0, 1.0), 1.12) + 0.16;
+  }
+
+  function makeSpiralRibbon(turns, phaseOffset, widthBase, mat, segs = 360) {
+    const pos = [], norm = [], uvs = [], idx = [];
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      const a = phaseOffset + u * turns * Math.PI * 2;
+      const r = treeRadius(u);
+      const y = TREE_Y0 + u * TREE_H;
+      const hw = widthBase * (1.0 - u * 0.62) * (0.82 + 0.18 * Math.sin(u * Math.PI * 6));
+      const nx = Math.cos(a), nz = Math.sin(a);
+      const tx = -Math.sin(a), tz = Math.cos(a);
+      // Ribbon tilts gracefully outward like draped couture silk!
+      const tilt = 0.42;
+      const bx = nx * tilt, by = Math.sqrt(1 - tilt * tilt), bz = nz * tilt;
+      pos.push(nx * r - bx * hw, y - by * hw, nz * r - bz * hw);
+      pos.push(nx * r + bx * hw, y + by * hw, nz * r + bz * hw);
+      norm.push(nx, 0.32, nz, nx, 0.32, nz);
+      uvs.push(u * 12, 0, u * 12, 1);
+      if (i < segs) {
+        const k = i * 2;
+        idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, mat);
+    return { mesh, geo, totalIdx: segs * 6 };
+  }
+
+  const ribGoldMat = new THREE.MeshStandardMaterial({
+    color: 0xffdf8e, metalness: 0.90, roughness: 0.16,
+    emissive: 0x7c4f0a, emissiveIntensity: 0.62, side: THREE.DoubleSide,
+  });
+  const ribIceMat = new THREE.MeshStandardMaterial({
+    color: 0xbae6fd, metalness: 0.62, roughness: 0.12,
+    emissive: 0x1d6ea8, emissiveIntensity: 0.72, transparent: true, opacity: 0.86, side: THREE.DoubleSide,
+  });
+  const ribPearlMat = new THREE.MeshStandardMaterial({
+    color: 0xfff7e6, metalness: 0.75, roughness: 0.18,
+    emissive: 0x5c4724, emissiveIntensity: 0.45, side: THREE.DoubleSide,
+  });
+
+  const rib1 = makeSpiralRibbon(5.6, 0.0, 0.36, ribGoldMat, 380);
+  const rib2 = makeSpiralRibbon(5.6, Math.PI * 0.66, 0.24, ribIceMat, 360);
+  const rib3 = makeSpiralRibbon(5.6, Math.PI * 1.33, 0.18, ribPearlMat, 360);
+  treeRoot.add(rib1.mesh, rib2.mesh, rib3.mesh);
+
+  // Leading glowing comet bead at ribbon tip during construction
+  const makeGlowTex = (c0, c1) => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 124);
+    g.addColorStop(0, c0); g.addColorStop(0.28, c1); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(c);
+  };
+  const tipGlowMat = new THREE.SpriteMaterial({ map: makeGlowTex('rgba(255,255,255,1)', 'rgba(255,216,120,0.65)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const tipGlow = new THREE.Sprite(tipGlowMat); tipGlow.scale.set(2.4, 2.4, 1);
+  treeRoot.add(tipGlow);
+
+  // ==================== 460 SUSPENDED 3D GLASS BAUBLES & CUT-DIAMOND PRISMS ====================
+  const BAUBLE_N = 260;
+  const CRYSTAL_N = 200;
+  const baubleGeo = new THREE.SphereGeometry(1, 24, 18);
+  const baubleMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.92, roughness: 0.09, emissive: 0x1a2644, emissiveIntensity: 0.25 });
+  const baubleMesh = new THREE.InstancedMesh(baubleGeo, baubleMat, BAUBLE_N);
+  treeRoot.add(baubleMesh);
+
+  const crystalGeo = new THREE.OctahedronGeometry(1, 0);
+  const crystalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.55, roughness: 0.08, flatShading: true, emissive: 0x2a699e, emissiveIntensity: 0.45 });
+  const crystalMesh = new THREE.InstancedMesh(crystalGeo, crystalMat, CRYSTAL_N);
+  treeRoot.add(crystalMesh);
+
+  const BAUBLE_PAL = [0xffdf84, 0xf8fbff, 0x7dd3fc, 0xf6c162, 0xd8ecff, 0xf5b4c8];
+  const CRYSTAL_PAL = [0xe0f7ff, 0x93c5fd, 0xfff5d6, 0xbae6fd, 0xfde68a];
+
+  const baubles = [];
+  for (let i = 0; i < BAUBLE_N; i++) {
+    const u = 1.0 - Math.pow(rand(), 0.62);
+    const a = rand() * Math.PI * 2;
+    const r = treeRadius(u) * (0.68 + rand() * 0.40);
+    const y = TREE_Y0 + u * (TREE_H - 0.35) + (rand() - 0.5) * 0.25;
+    const sc = (0.14 + Math.pow(rand(), 1.5) * 0.23) * (1.05 - u * 0.36);
+    baubles.push({ x: Math.cos(a) * r, y, z: Math.sin(a) * r, u, sc, ph: rand() * 6.28 });
+    baubleMesh.setColorAt(i, new THREE.Color(BAUBLE_PAL[Math.floor(rand() * BAUBLE_PAL.length)]));
+  }
+  baubleMesh.instanceColor.needsUpdate = true;
+
+  const crystals = [];
+  for (let i = 0; i < CRYSTAL_N; i++) {
+    const u = 1.0 - Math.pow(rand(), 0.58);
+    const a = rand() * Math.PI * 2;
+    const r = treeRadius(u) * (0.78 + rand() * 0.36);
+    const y = TREE_Y0 + u * (TREE_H - 0.25) + (rand() - 0.5) * 0.25;
+    const sc = (0.13 + rand() * 0.22) * (1.06 - u * 0.35);
+    crystals.push({ x: Math.cos(a) * r, y, z: Math.sin(a) * r, u, sc, rx: rand() * 3, ry: rand() * 3, ph: rand() * 6.28 });
+    crystalMesh.setColorAt(i, new THREE.Color(CRYSTAL_PAL[Math.floor(rand() * CRYSTAL_PAL.length)]));
+  }
+  crystalMesh.instanceColor.needsUpdate = true;
+
+  // ==================== WARM FAIRY-LIGHT MICRO-BULBS ALONG RIBBONS ====================
+  const BULB_N = 520;
+  const bPos = new Float32Array(BULB_N * 3), bU = new Float32Array(BULB_N), bPh = new Float32Array(BULB_N);
+  for (let i = 0; i < BULB_N; i++) {
+    const u = i / BULB_N;
+    const ribIdx = i % 3;
+    const a = ribIdx * Math.PI * 0.66 + u * 5.6 * Math.PI * 2 + (rand() - 0.5) * 0.08;
+    const r = treeRadius(u) * (0.98 + (rand() - 0.5) * 0.10);
+    bPos[i * 3] = Math.cos(a) * r;
+    bPos[i * 3 + 1] = TREE_Y0 + u * TREE_H + (rand() - 0.5) * 0.16;
+    bPos[i * 3 + 2] = Math.sin(a) * r;
+    bU[i] = u;
+    bPh[i] = rand() * 6.28;
+  }
+  const bulbGeo = new THREE.BufferGeometry();
+  bulbGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
+  bulbGeo.setAttribute('aU', new THREE.BufferAttribute(bU, 1));
+  bulbGeo.setAttribute('aPh', new THREE.BufferAttribute(bPh, 1));
+  const bulbMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uTime: { value: 0 }, uProg: { value: 0 }, uWaveU: { value: -1.0 }, uScale: { value: H0 / 1080.0 } },
+    vertexShader: `
+      attribute float aU, aPh;
+      uniform float uTime, uProg, uWaveU, uScale;
+      varying float vA, vW;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mv;
+        float vis = smoothstep(aU, aU + 0.03, uProg);
+        float tw = 0.62 + 0.38 * sin(uTime * 4.5 + aPh);
+        float w = exp(-pow((aU - uWaveU) * 7.5, 2.0));
+        vA = vis * tw; vW = w;
+        gl_PointSize = clamp((13.0 + w * 14.0) * (24.0 / max(2.0, -mv.z)) * uScale, 2.0, 34.0) * step(0.01, vis);
+      }
+    `,
+    fragmentShader: `
+      varying float vA, vW;
+      void main() {
+        float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard;
+        float core = exp(-d*d*26.0), halo = exp(-d*d*6.0)*0.45;
+        vec3 col = mix(vec3(1.0, 0.88, 0.56), vec3(0.75, 0.94, 1.0), vW * 0.65);
+        float a = (core + halo) * vA * (1.0 + vW * 0.9);
+        gl_FragColor = vec4(mix(col, vec3(1.0), core * 0.6) * a, clamp(a, 0.0, 1.0));
+      }
+    `,
+  });
+  const bulbPts = new THREE.Points(bulbGeo, bulbMat);
+  treeRoot.add(bulbPts);
+
+  // ==================== 3D SCULPTED FACETED BETHLEHEM CRYSTAL STAR CROWN ====================
+  const starGroup = new THREE.Group();
+  starGroup.position.set(0, TREE_Y0 + TREE_H + 0.78, 0);
+  treeRoot.add(starGroup);
+
+  const starGoldMat = new THREE.MeshStandardMaterial({
+    color: 0xffe494, metalness: 0.95, roughness: 0.12,
+    emissive: 0xffc84d, emissiveIntensity: 0.85, flatShading: true,
+  });
+  const starCrystalMat = new THREE.MeshStandardMaterial({
+    color: 0xe6f6ff, metalness: 0.55, roughness: 0.08,
+    emissive: 0x7dd3fc, emissiveIntensity: 0.72, flatShading: true,
+  });
+  const makeSpike = (r, h, mat, rx, ry, rz) => {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 4), mat);
+    const pivot = new THREE.Group();
+    m.position.y = h / 2; pivot.add(m);
+    pivot.rotation.set(rx, ry, rz);
+    return pivot;
+  };
+  // 6 major golden spikes + 8 diagonal crystal spikes
+  const mainDirs = [[0,0,0],[Math.PI,0,0],[0,0,Math.PI/2],[0,0,-Math.PI/2],[Math.PI/2,0,0],[-Math.PI/2,0,0]];
+  for (const [rx, ry, rz] of mainDirs) starGroup.add(makeSpike(0.24, 1.25, starGoldMat, rx, ry, rz));
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    starGroup.add(makeSpike(0.16, 0.85, starCrystalMat, Math.PI / 4, a, 0));
+    starGroup.add(makeSpike(0.16, 0.85, starCrystalMat, 3 * Math.PI / 4, a, 0));
+  }
+  const starRing1 = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.035, 14, 72), goldMat);
+  starRing1.rotation.set(0.45, 0.2, 0.3); starGroup.add(starRing1);
+  const starRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.72, 0.025, 12, 72), ribIceMat);
+  starRing2.rotation.set(-0.55, 0.4, -0.35); starGroup.add(starRing2);
+  const starGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeGlowTex('rgba(255,255,245,1)', 'rgba(255,220,130,0.48)'),
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.85,
+  }));
+  starGlow.scale.set(4.8, 4.8, 1);
+  starGroup.add(starGlow);
+
+  // ==================== 3D GEOMETRIC CRYSTAL SNOWFLAKES ====================
+  function makeSnowflakeTex() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.translate(64, 64); ctx.strokeStyle = 'rgba(235,248,255,0.95)'; ctx.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      ctx.save(); ctx.rotate((i * Math.PI) / 3);
+      ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -52); ctx.stroke();
+      ctx.lineWidth = 2.2;
+      for (const y of [-22, -36]) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(-12, y - 10); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(12, y - 10); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 20);
+    g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(1, 'rgba(200,235,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill();
+    return new THREE.CanvasTexture(c);
+  }
+  const SNOW_N = 260;
+  const snPos = new Float32Array(SNOW_N * 3), snMeta = new Float32Array(SNOW_N * 3);
+  for (let i = 0; i < SNOW_N; i++) {
+    snPos[i * 3] = (rand() - 0.5) * 34;
+    snPos[i * 3 + 1] = rand() * 20;
+    snPos[i * 3 + 2] = (rand() - 0.5) * 28;
+    snMeta[i * 3] = 16 + rand() * 26;
+    snMeta[i * 3 + 1] = 0.55 + rand() * 1.1;
+    snMeta[i * 3 + 2] = rand() * 6.28;
+  }
+  const snowGeo = new THREE.BufferGeometry();
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(snPos, 3));
+  snowGeo.setAttribute('aMeta', new THREE.BufferAttribute(snMeta, 3));
+  const snowMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uTime: { value: 0 }, tFlake: { value: makeSnowflakeTex() }, uScale: { value: H0 / 1080.0 } },
+    vertexShader: `
+      attribute vec3 aMeta; uniform float uTime, uScale;
+      varying float vRot, vA;
+      void main() {
+        vec3 p = position;
+        p.y = mod(p.y - uTime * aMeta.y, 20.0) - 0.5;
+        p.x += sin(uTime * 0.7 + aMeta.z) * 0.65;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        vRot = uTime * 0.8 + aMeta.z;
+        vA = smoothstep(0.0, 2.0, p.y) * smoothstep(19.5, 16.5, p.y) * 0.72;
+        gl_PointSize = clamp(aMeta.x * (18.0 / max(3.0, -mv.z)) * uScale, 4.0, 48.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D tFlake; varying float vRot, vA;
+      void main() {
+        vec2 uv = gl_PointCoord - 0.5;
+        float c = cos(vRot), s = sin(vRot);
+        vec2 ruv = vec2(c*uv.x - s*uv.y, s*uv.x + c*uv.y) + 0.5;
+        vec4 t = texture2D(tFlake, ruv);
+        gl_FragColor = vec4(t.rgb * vA, t.a * vA);
+      }
+    `,
+  });
+  scene.add(new THREE.Points(snowGeo, snowMat));
+
+  // ==================== INTERACTION & ANIMATION STATE ====================
+  let warmMode = false, waveStart = -10.0, dragYaw = 0, dragPitch = 0, dragZoom = 1.0;
+  let isDrag = false, lx = 0, ly = 0, lastT = 0;
+  if (!VIDEO_MODE) {
+    canvas.addEventListener('pointerdown', (e) => { isDrag = true; lx = e.clientX; ly = e.clientY; });
+    window.addEventListener('pointerup', () => { isDrag = false; });
+    window.addEventListener('pointermove', (e) => {
+      if (!isDrag) return;
+      dragYaw += (e.clientX - lx) * 0.0055;
+      dragPitch = clamp(dragPitch + (e.clientY - ly) * 0.004, -0.3, 0.38);
+      lx = e.clientX; ly = e.clientY;
+    });
+    canvas.addEventListener('wheel', (e) => { dragZoom = clamp(dragZoom + e.deltaY * 0.0008, 0.72, 1.42); }, { passive: true });
+  }
+
+  const dummy = new THREE.Object3D();
+  const titleEl = document.getElementById('title-card');
+  const footEl = document.getElementById('foot-mark');
+
+  function setVideoTime(t) {
+    lastT = t;
+    bgMat.uniforms.uTime.value = t;
+    bgMat.uniforms.uWarm.value = warmMode ? 1.0 : 0.0;
+    snowMat.uniforms.uTime.value = t;
+    bulbMat.uniforms.uTime.value = t;
+
+    // Gentle luxury showcase rotation
+    treeRoot.rotation.y = t * 0.24 + (VIDEO_MODE ? 0 : dragYaw);
+
+    // 1. Gift boxes pop up on pedestal (1.35s - 3.2s)
+    for (const g of gifts) {
+      const p = easeOutBack((t - g.delay) / 0.55);
+      g.mesh.scale.setScalar(Math.max(0.001, p));
+    }
+
+    // 2. Ribbons physically unroll upward (2.2s - 8.4s)
+    const ribP = easeOutCubic((t - 2.2) / 6.2);
+    rib1.geo.setDrawRange(0, Math.floor(rib1.totalIdx * ribP));
+    rib2.geo.setDrawRange(0, Math.floor(rib2.totalIdx * clamp((t - 2.55) / 6.0, 0, 1)));
+    rib3.geo.setDrawRange(0, Math.floor(rib3.totalIdx * clamp((t - 2.90) / 5.8, 0, 1)));
+    bulbMat.uniforms.uProg.value = ribP;
+
+    // Shimmer pulse wave up tree at 9.2s & 19.5s (or live click!)
+    let waveU = -1.0;
+    if (t >= 9.2 && t < 11.4) waveU = (t - 9.2) / 2.2;
+    else if (t >= 19.4 && t < 21.6) waveU = (t - 19.4) / 2.2;
+    else if (t - waveStart >= 0 && t - waveStart < 2.2) waveU = (t - waveStart) / 2.2;
+    bulbMat.uniforms.uWaveU.value = waveU;
+
+    // Leading ribbon glow tip
+    if (ribP > 0.01 && ribP < 0.995) {
+      const a = ribP * 5.6 * Math.PI * 2;
+      const r = treeRadius(ribP);
+      tipGlow.visible = true;
+      tipGlow.position.set(Math.cos(a) * r, TREE_Y0 + ribP * TREE_H, Math.sin(a) * r);
+    } else {
+      tipGlow.visible = false;
+    }
+
+    // 3. Glass baubles & cut-diamond crystals pop in right behind ribbon!
+    for (let i = 0; i < BAUBLE_N; i++) {
+      const b = baubles[i];
+      const appear = (ribP - b.u * 0.92) / 0.14;
+      const sc = appear > 0 ? b.sc * easeOutBack(appear) : 0.0001;
+      const bob = Math.sin(t * 2.1 + b.ph) * 0.04;
+      dummy.position.set(b.x, b.y + bob, b.z);
+      dummy.rotation.set(0, t * 0.5 + b.ph, 0);
+      dummy.scale.setScalar(Math.max(0.0001, sc));
+      dummy.updateMatrix();
+      baubleMesh.setMatrixAt(i, dummy.matrix);
+    }
+    baubleMesh.instanceMatrix.needsUpdate = true;
+
+    for (let i = 0; i < CRYSTAL_N; i++) {
+      const c = crystals[i];
+      const appear = (ribP - c.u * 0.90) / 0.15;
+      const sc = appear > 0 ? c.sc * easeOutBack(appear) : 0.0001;
+      dummy.position.set(c.x, c.y + Math.cos(t * 2.4 + c.ph) * 0.05, c.z);
+      dummy.rotation.set(c.rx + t * 0.9, c.ry + t * 1.1, 0);
+      dummy.scale.setScalar(Math.max(0.0001, sc));
+      dummy.updateMatrix();
+      crystalMesh.setMatrixAt(i, dummy.matrix);
+    }
+    crystalMesh.instanceMatrix.needsUpdate = true;
+
+    // 4. 3D Sculpted Crown Star coronation (8.2s - 9.4s)
+    const starP = easeOutBack((t - 8.2) / 1.0);
+    starGroup.visible = t > 8.15;
+    starGroup.scale.setScalar(Math.max(0.001, starP));
+    starGroup.position.y = TREE_Y0 + TREE_H + 0.82 + (1.0 - clamp(starP, 0, 1)) * 2.4;
+    starGroup.rotation.y = t * 0.85;
+    starRing1.rotation.z = t * 1.2;
+    starRing2.rotation.x = -t * 0.95;
+    crownLight.intensity = smoothstep(8.2, 9.2, t) * (3.8 + 0.5 * Math.sin(t * 4.0));
+
+    // ==================== LUXURY EDITORIAL CAMERA CHOREOGRAPHY ====================
+    let cx = 0, cy = 14, cz = 18, lx0 = 0, ly0 = 5.5;
+    if (t < 2.6) {
+      // Sweeping dive through crystal snowflakes down to music-box pedestal
+      const u = easeOutCubic(t / 2.6);
+      cx = lerp(-5.5, 4.2, u); cy = lerp(15.5, 3.2, u); cz = lerp(15.0, 13.0, u);
+      lx0 = 0; ly0 = lerp(6.0, 1.4, u);
+    } else if (t < 8.4) {
+      // Spiral upward tracking shot following unrolling golden ribbon
+      const u = (t - 2.6) / 5.8;
+      const ang = lerp(0.32, 1.45, u);
+      const rad = lerp(13.2, 11.4, smoothstep(0.0, 0.85, u));
+      cx = Math.sin(ang) * rad; cz = Math.cos(ang) * rad;
+      cy = lerp(3.2, 12.2, easeOutCubic(u));
+      ly0 = lerp(1.6, 11.2, easeOutCubic(u));
+    } else if (t < 12.2) {
+      // Grand pull-back & low-angle museum reveal
+      const u = smoothstep(8.4, 12.2, t);
+      const ang = lerp(1.45, 0.08, u);
+      const rad = lerp(11.4, 21.8, u);
+      cx = Math.sin(ang) * rad; cz = Math.cos(ang) * rad;
+      cy = lerp(12.2, 5.2, u);
+      ly0 = lerp(11.2, 6.1, u);
+    } else {
+      // Editorial hold: tree gracefully framed LEFT, gold typography RIGHT!
+      const u = smoothstep(12.2, 14.4, t);
+      const sway = Math.sin((t - 12.2) * 0.25) * 0.08;
+      const rad = 21.8 * (VIDEO_MODE ? 1.0 : dragZoom);
+      cx = Math.sin(0.08 + sway) * rad; cz = Math.cos(0.08 + sway) * rad;
+      cy = 5.2 + (VIDEO_MODE ? 0 : dragPitch * 8.0);
+      lx0 = lerp(0.0, 3.15, u);
+      ly0 = 6.15;
+    }
+    camera.position.set(cx, cy, cz);
+    camera.lookAt(lx0, ly0, 0);
+
+    const tp = smoothstep(13.0, 14.6, t);
+    titleEl.style.opacity = tp.toFixed(4);
+    titleEl.style.transform = `translateY(${(-50 + (1 - tp) * 4).toFixed(2)}%)`;
+    footEl.style.opacity = smoothstep(13.6, 15.0, t).toFixed(4);
+
+    renderer.render(scene, camera);
+  }
+
+  window.setVideoTime = setVideoTime;
+
+  window.addEventListener('resize', () => {
+    if (VIDEO_MODE) return;
+    W0 = window.innerWidth; H0 = window.innerHeight;
+    renderer.setSize(W0, H0);
+    camera.aspect = W0 / H0; camera.updateProjectionMatrix();
+    bulbMat.uniforms.uScale.value = H0 / 1080.0;
+    snowMat.uniforms.uScale.value = H0 / 1080.0;
+  });
+
+  if (VIDEO_MODE) {
+    setVideoTime(0.0);
+  } else {
+    let t0 = performance.now();
+    document.getElementById('btn-light').onclick = (e) => {
+      warmMode = !warmMode;
+      e.target.textContent = warmMode ? '✦ 暖金皇室' : '✧ 冰晶香槟';
+      rimLight.color.setHex(warmMode ? 0xffb74d : 0x67d8ff);
+    };
+    document.getElementById('btn-wave').onclick = () => { waveStart = lastT; };
+    document.getElementById('btn-replay').onclick = () => { dragYaw = 0; dragPitch = 0; dragZoom = 1.0; t0 = performance.now(); };
+    const modal = document.getElementById('modal');
+    document.getElementById('btn-edit').onclick = () => modal.classList.add('open');
+    document.getElementById('btn-cancel').onclick = () => modal.classList.remove('open');
+    document.getElementById('btn-save').onclick = () => {
+      document.getElementById('txt-l1').textContent = document.getElementById('in-l1').value.trim() || '鎏金初雪';
+      document.getElementById('txt-l2').textContent = document.getElementById('in-l2').value.trim() || '岁岁欢愉';
+      document.getElementById('txt-sub').textContent = document.getElementById('in-sub').value.trim() || 'CRYSTAL RIBBON NOEL';
+      modal.classList.remove('open');
+    };
+    const bgmIn = document.getElementById('bgm-in'), bgmAu = document.getElementById('bgm-au'), bgmBtn = document.getElementById('btn-bgm');
+    bgmBtn.onclick = () => {
+      if (bgmAu.src && !bgmAu.paused) { bgmAu.pause(); bgmBtn.textContent = '♫ 播放BGM'; }
+      else if (bgmAu.src) { bgmAu.play(); bgmBtn.textContent = '❚❚ 暂停BGM'; }
+      else bgmIn.click();
+    };
+    bgmIn.onchange = (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      bgmAu.src = URL.createObjectURL(f); bgmAu.play(); bgmBtn.textContent = '❚❚ 暂停BGM';
+    };
+    const loop = (now) => { setVideoTime((now - t0) / 1000.0); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>
